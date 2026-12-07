@@ -15,7 +15,7 @@ function fmtNumber(num) {
 export default function ModelOption({ option }) {
   const { t } = useTranslation();
   const [userInfo] = useUserInfo();
-  const { category } = userInfo;
+  const tpm = option.levels?.[userInfo?.category]?.TPM;
   const hasKnownPrice = typeof option.price === 'number';
   const hasInputOutputPrice =
     typeof option.priceIn === 'number' && typeof option.priceOut === 'number';
@@ -61,9 +61,9 @@ export default function ModelOption({ option }) {
             {option.length}K
           </Tag>
         )}
-        {!!category && (
+        {Number.isFinite(tpm) && (
           <Tag variant="outline" size="small" theme="default" className="ml-2">
-            TPM: {fmtNumber(option.levels[category].TPM)}
+            TPM: {fmtNumber(tpm)}
           </Tag>
         )}
         {!!option.supportsGift && (
