@@ -14,7 +14,7 @@ jobs:
   Version:
     runs-on: ubuntu-latest
     outputs:
-      version: ${{ steps.get_version.outputs.version }}
+      version: ${{ steps.check_version.outputs.version }}
       version_changed: ${{ steps.check_version.outputs.version_changed }}
     steps:
       - uses: actions/checkout@v4
@@ -23,18 +23,14 @@ jobs:
       - name: Check for version change
         id: check_version
         run: |
-          if git diff --name-only HEAD~1..HEAD | grep -q '^package\.json$'; then
-            VERSION_CHANGED=1
+          previous_version=$(git show HEAD~1:package.json | jq -r '.version')
+          current_version=$(jq -r '.version' package.json)
+          if [[ "$current_version" != "$previous_version" ]]; then
+            echo "version_changed=1" >> "$GITHUB_OUTPUT"
+            echo "version=$current_version" >> "$GITHUB_OUTPUT"
           else
-            VERSION_CHANGED=0
+            echo "version_changed=0" >> "$GITHUB_OUTPUT"
           fi
-          echo "version_changed=$VERSION_CHANGED" >> "$GITHUB_OUTPUT"
-      - name: Get version
-        if: ${{ steps.check_version.outputs.version_changed == '1' }}
-        id: get_version
-        run: |
-          VERSION=$(jq -r .version package.json)
-          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
 
   Submit:
     needs: Version
@@ -43,15 +39,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v3
-        with:
-          version: 'latest'
       - name: Use Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 20
           cache: 'pnpm'
       - name: Install dependencies
-        run: pnpm install
+        run: pnpm install --frozen-lockfile
       - name: Zip extensions
         run: |
           pnpm run zip:chrome
